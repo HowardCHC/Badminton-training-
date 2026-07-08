@@ -1,8 +1,9 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>專業羽球雙打動態輪轉模擬器</title>
   
   <!-- 載入 Tailwind CSS -->
@@ -12,47 +13,60 @@
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   
-  <!-- 載入 Babel (讓瀏覽器能直接看懂 JSX 語法) -->
+  <!-- 載入 Babel -->
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
   <style>
-    /* 自訂捲軸樣式 */
-    .custom-scrollbar::-webkit-scrollbar { width: 6px; }
-    .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 10px; }
-    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    /* 自訂捲軸樣式 (深色版) */
+    .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #475569; }
+    
+    /* 確保手機版不會因為輸入框或選取反白影響體驗 */
+    body {
+      overscroll-behavior-y: none;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    
+    /* 霓虹文字動畫效果 */
+    .neon-text {
+      text-shadow: 0 0 10px rgba(34, 211, 238, 0.5), 0 0 20px rgba(34, 211, 238, 0.3);
+    }
   </style>
 </head>
-<body class="bg-neutral-100">
-  <div id="root"></div>
+<body class="bg-[#0b0e14] text-slate-200 h-[100dvh] overflow-hidden flex flex-col font-sans">
+  <div id="root" class="h-full w-full"></div>
 
-  <!-- React 程式碼寫在這裡 -->
+  <!-- React 程式碼 -->
   <script type="text/babel">
     const { useState, useEffect } = React;
 
-    // === 球種定義與落點排數 (Row 0 是貼網, Row 9 是底線) ===
+    // === 球種定義 ===
     const SHOT_TYPES = {
-      short_serve: { label: '發小球', rows: [3, 4], desc: '剛過前發球線，壓迫對手' },
-      flick_serve: { label: '偷後場', rows: [7, 8], desc: '發至雙打後發球線前緣' },
-      net: { label: '放小球/勾對角', rows: [0, 1, 2], desc: '精準控制在網前，主動跟進' },
-      drop: { label: '切球/劈吊', rows: [1, 2, 3, 4], desc: '從後場下壓，維持進攻' },
-      drive: { label: '平抽/腰帶球', rows: [4, 5, 6], desc: '快節奏平飛，陣型扁平' },
-      push: { label: '推球/彈壓', rows: [6, 7, 8, 9], desc: '推向後場空檔，轉守為攻' },
-      smash: { label: '重殺/點殺', rows: [5, 6, 7, 8, 9], desc: '強勢下壓，搭檔封網' },
-      lift: { label: '挑球/高遠球', rows: [8, 9], desc: '起高球，被迫轉為左右防守' },
+      short_serve: { label: '發小球', rows: [3, 4], desc: '剛過前發球線，壓迫' },
+      flick_serve: { label: '偷後場', rows: [7, 8], desc: '發至雙打後發球線' },
+      net: { label: '放小/勾對角', rows: [0, 1, 2], desc: '精準控制網前' },
+      drop: { label: '切球/劈吊', rows: [1, 2, 3, 4], desc: '後場下壓進攻' },
+      drive: { label: '平抽/腰帶', rows: [4, 5, 6], desc: '快節奏平飛' },
+      push: { label: '推球/彈壓', rows: [6, 7, 8, 9], desc: '推向後場空檔' },
+      smash: { label: '重殺/點殺', rows: [5, 6, 7, 8, 9], desc: '強勢下壓封網' },
+      lift: { label: '挑球/高遠', rows: [8, 9], desc: '起高球轉左右防守' },
     };
 
-    // 獨立球員組件，保留 CSS 動畫效果以呈現滑順跑動
-    const Player = ({ id, pos, color, label }) => (
+    // 科技感球員組件
+    const Player = ({ id, pos, color, label, glowColor }) => (
       <div
-        className="absolute flex items-center justify-center rounded-full text-white text-[11px] font-bold shadow-md transition-all duration-[700ms] ease-out z-20 border-[1.5px] border-white pointer-events-none"
+        className="absolute flex items-center justify-center rounded-full text-white text-[10px] font-bold transition-all duration-[700ms] ease-out z-20 border-[1.5px] border-white/80 pointer-events-none"
         style={{
           left: `${pos.x}%`, 
           top: `${pos.y}%`, 
-          width: '28px', 
-          height: '28px', 
+          width: '24px', 
+          height: '24px', 
           transform: 'translate(-50%, -50%)', 
           backgroundColor: color,
+          boxShadow: `0 0 10px ${glowColor}`
         }}
       >
         {label}
@@ -61,9 +75,8 @@
 
     function BadmintonProEngine() {
       const [state, setState] = useState(null);
-      const [history, setHistory] = useState([]); // 歷史紀錄陣列，用於「上一步」
+      const [history, setHistory] = useState([]);
 
-      // 初始化狀態
       const getInitialState = (scoreType = 'even') => {
         const isEven = scoreType === 'even';
         return {
@@ -71,7 +84,7 @@
           turn: 'red', 
           phase: 'select_shot',
           selectedShot: null,
-          prevShot: null, // 紀錄上一拍球種，用於戰術補位判斷
+          prevShot: null,
           scoreType,
           shuttle: { x: isEven ? 60 : 40, y: 68 },
           positions: {
@@ -99,11 +112,7 @@
 
       const getAvailableShots = () => {
         if (state.shotCount === 1) return ['short_serve', 'flick_serve'];
-        
-        // ★ 規則：被殺球後，處於被動防守，只能選擇挑球、平抽或擋小球
-        if (state.prevShot === 'smash') {
-          return ['lift', 'drive', 'net'];
-        }
+        if (state.prevShot === 'smash') return ['lift', 'drive', 'net'];
 
         const distanceToNet = Math.abs(state.shuttle.y - 50);
         if (distanceToNet < 18) return ['net', 'push', 'lift', 'drive'];
@@ -115,7 +124,6 @@
         setState(prev => ({ ...prev, selectedShot: shotKey, phase: 'select_placement' }));
       };
 
-      // 執行上一步
       const handleUndo = () => {
         if (history.length > 0) {
           const previousState = history[history.length - 1];
@@ -124,22 +132,18 @@
         }
       };
 
-      // === 核心 AI 動態跑位引擎 ===
+      // === AI 動態跑位引擎 (維持原邏輯) ===
       const calculateAIMovements = (shotKey, targetCoord, currentPos, turn, shotCount, prevShot) => {
         const newPos = {
           R1: { ...currentPos.R1 }, R2: { ...currentPos.R2 },
           B1: { ...currentPos.B1 }, B2: { ...currentPos.B2 },
         };
-        
         const hittingTeam = turn === 'red' ? ['R1', 'R2'] : ['B1', 'B2'];
         const receivingTeam = turn === 'red' ? ['B1', 'B2'] : ['R1', 'R2'];
-        
         const hitDefendY = turn === 'red' ? 75 : 25;  
         const hitNetY    = turn === 'red' ? 62 : 38;  
-        
         const recDefendY = turn === 'red' ? 25 : 75;  
         const recNetY    = turn === 'red' ? 38 : 62;  
-        
         let hitter, hPartner, receiver, rPartner;
 
         if (shotCount === 1) {
@@ -156,16 +160,11 @@
           });
           hPartner = hittingTeam.find(p => p !== hitter);
 
-          // ★ 進階規則：對手殺球後，我方抽對角 -> 強制由對手後場殺球者斜線補位
           const isCrossDrive = shotKey === 'drive' && Math.abs(currentPos[hitter].x - targetCoord.x) > 30;
           if (isCrossDrive && prevShot === 'smash') {
-            if (turn === 'red') { 
-              receiver = currentPos[receivingTeam[0]].y < currentPos[receivingTeam[1]].y ? receivingTeam[0] : receivingTeam[1];
-            } else { 
-              receiver = currentPos[receivingTeam[0]].y > currentPos[receivingTeam[1]].y ? receivingTeam[0] : receivingTeam[1];
-            }
+            if (turn === 'red') receiver = currentPos[receivingTeam[0]].y < currentPos[receivingTeam[1]].y ? receivingTeam[0] : receivingTeam[1];
+            else receiver = currentPos[receivingTeam[0]].y > currentPos[receivingTeam[1]].y ? receivingTeam[0] : receivingTeam[1];
           } else {
-            // 常規就近接球
             let rDist = 999;
             receiver = receivingTeam[0];
             receivingTeam.forEach(p => {
@@ -184,7 +183,6 @@
             newPos[hPartner] = { ...currentPos[hPartner] };
             newPos[rPartner] = { ...currentPos[rPartner] };
           } else if (shotKey === 'flick_serve') {
-            // ★ 新增規則：偷後場後，發球員退回自己發球側的防守位
             const isRightSideOfScreen = currentPos[hitter].x > 50;
             newPos[hitter] = { x: isRightSideOfScreen ? 75 : 25, y: hitDefendY }; 
             newPos[hPartner] = { x: isRightSideOfScreen ? 25 : 75, y: hitDefendY };
@@ -200,58 +198,36 @@
           else if (['lift'].includes(shotKey)) {
             const isRightSide = targetCoord.x > 60; 
             const isLeftSide = targetCoord.x < 40;  
-            
             const leftPlayer = currentPos[hittingTeam[0]].x < currentPos[hittingTeam[1]].x ? hittingTeam[0] : hittingTeam[1];
             const rightPlayer = leftPlayer === hittingTeam[0] ? hittingTeam[1] : hittingTeam[0];
 
-            if (isRightSide) {
-              newPos[rightPlayer] = { x: 80, y: hitDefendY }; 
-              newPos[leftPlayer] = { x: 35, y: hitDefendY };  
-            } else if (isLeftSide) {
-              newPos[leftPlayer] = { x: 20, y: hitDefendY };
-              newPos[rightPlayer] = { x: 65, y: hitDefendY };
-            } else {
-              newPos[leftPlayer] = { x: 25, y: hitDefendY };
-              newPos[rightPlayer] = { x: 75, y: hitDefendY };
-            }
+            if (isRightSide) { newPos[rightPlayer] = { x: 80, y: hitDefendY }; newPos[leftPlayer] = { x: 35, y: hitDefendY }; }
+            else if (isLeftSide) { newPos[leftPlayer] = { x: 20, y: hitDefendY }; newPos[rightPlayer] = { x: 65, y: hitDefendY }; }
+            else { newPos[leftPlayer] = { x: 25, y: hitDefendY }; newPos[rightPlayer] = { x: 75, y: hitDefendY }; }
             
-            // ★ 新規則：對手一挑球，前場隊員一律退到發球線後一步準備抓球
             let partnerX = 50;
-            if (targetCoord.x > 60) partnerX = 65;
-            else if (targetCoord.x < 40) partnerX = 35;
-            
+            if (targetCoord.x > 60) partnerX = 65; else if (targetCoord.x < 40) partnerX = 35;
             const sslY = turn === 'red' ? 35.2 : 64.8; 
             const yDir = turn === 'red' ? -1 : 1;      
-            const attackFrontY = sslY + (7.5 * yDir);  
-            
-            newPos[rPartner] = { x: partnerX, y: attackFrontY };
+            newPos[rPartner] = { x: partnerX, y: sslY + (7.5 * yDir) };
           } 
           else if (['smash', 'drop'].includes(shotKey)) {
             const isRed = turn === 'red';
             const yDir = isRed ? 1 : -1;
             const sslY = isRed ? 65 : 35; 
-
             const isDeep = isRed ? currentPos[hitter].y > 80 : currentPos[hitter].y < 20;
             const isWide = currentPos[hitter].x < 25 || currentPos[hitter].x > 75;
             
             if (shotKey === 'smash') {
-              // 殺球後回中線防禦
               let hX = currentPos[hitter].x;
               hX = hX > 50 ? Math.max(50, hX - 7.5) : Math.min(50, hX + 7.5);
               newPos[hitter] = { x: hX, y: isRed ? 88 : 12 }; 
-
-              // 前場球員往目標同側移動
               let partnerX = targetCoord.x > 50 ? 70 : 30; 
-              let stepsBehind = 1;
-              if (isDeep && isWide) stepsBehind = 2; 
-              let partnerY = sslY + (stepsBehind * 7.5 * yDir);
-              newPos[hPartner] = { x: partnerX, y: partnerY };
+              let stepsBehind = (isDeep && isWide) ? 2 : 1; 
+              newPos[hPartner] = { x: partnerX, y: sslY + (stepsBehind * 7.5 * yDir) };
             } else {
-              // ★ 切球進階規則：前場負責所有網前，後場大幅回中線
               let partnerX = targetCoord.x > 50 ? 60 : 40; 
-              let partnerY = sslY - (7.5 * yDir);
-              newPos[hPartner] = { x: partnerX, y: partnerY };
-
+              newPos[hPartner] = { x: partnerX, y: sslY - (7.5 * yDir) };
               newPos[hitter] = { x: 50, y: isRed ? 75 : 25 }; 
             }
             
@@ -265,7 +241,6 @@
           }
         }
 
-        // 防止重疊
         Object.keys(newPos).forEach(p1 => {
           Object.keys(newPos).forEach(p2 => {
             if (p1 !== p2 && Math.abs(newPos[p1].x - newPos[p2].x) < 5 && Math.abs(newPos[p1].y - newPos[p2].y) < 5) {
@@ -273,23 +248,19 @@
             }
           });
         });
-
         return newPos;
       };
 
       const handleCellClick = (col, row) => {
         const targetCoord = getGridCoords(col, row, state.targetSide);
         const shotInfo = SHOT_TYPES[state.selectedShot];
-        
-        // 儲存當前狀態進歷史紀錄
         setHistory(prev => [...prev, state]);
         
         const newPositions = calculateAIMovements(state.selectedShot, targetCoord, state.positions, state.turn, state.shotCount, state.prevShot);
         const teamName = state.turn === 'red' ? '紅方' : '藍方';
-        
         let xDesc = col < 2 ? '左路' : col > 4 ? '右路' : '中路';
         let yDesc = row < 3 ? '網前' : row < 7 ? '中場' : '後場';
-        const logMsg = `【第 ${state.shotCount} 拍】${teamName}以「${shotInfo.label}」打向${xDesc}${yDesc}。`;
+        const logMsg = `【拍 ${state.shotCount}】${teamName}以「${shotInfo.label}」打向${xDesc}${yDesc}`;
 
         setState(prev => ({
           ...prev,
@@ -301,13 +272,12 @@
           phase: 'select_shot',
           prevShot: prev.selectedShot, 
           selectedShot: null,
-          logs: [logMsg, ...prev.logs].slice(0, 15)
+          logs: [logMsg, ...prev.logs].slice(0, 5)
         }));
       };
 
       const renderGrid = () => {
         if (state.phase !== 'select_placement') return null;
-        
         const validRows = SHOT_TYPES[state.selectedShot].rows;
         const isServe = state.shotCount === 1;
         const isEvenServe = state.scoreType === 'even';
@@ -316,13 +286,11 @@
         for (let row = 0; row < 10; row++) {
           for (let col = 0; col < 7; col++) {
             let isValid = validRows.includes(row);
-
             if (isServe && isValid) {
               if (isEvenServe && col > 2) isValid = false;
               if (!isEvenServe && col < 4) isValid = false;
               if (col === 3) isValid = false;
             }
-
             const coords = getGridCoords(col, row, state.targetSide);
             
             cells.push(
@@ -331,8 +299,8 @@
                 onClick={() => isValid && handleCellClick(col, row)}
                 className={`absolute w-[14%] h-[4.5%] rounded-sm border transition-all z-50 flex items-center justify-center
                   ${isValid 
-                    ? 'border-yellow-400 bg-yellow-400/40 hover:bg-yellow-500/70 cursor-pointer shadow-[0_0_15px_rgba(250,204,21,0.6)] animate-pulse' 
-                    : 'border-white/5 bg-black/5 cursor-not-allowed pointer-events-none'}`}
+                    ? 'border-cyan-400 bg-cyan-400/20 hover:bg-cyan-400/40 cursor-pointer shadow-[0_0_15px_rgba(34,211,238,0.5)] animate-pulse' 
+                    : 'border-white/5 bg-transparent cursor-not-allowed pointer-events-none'}`}
                 style={{ left: `${coords.x}%`, top: `${coords.y}%`, transform: 'translate(-50%, -50%)' }}
               />
             );
@@ -342,141 +310,145 @@
       };
 
       return (
-        <div className="flex flex-col md:flex-row min-h-screen bg-neutral-100 p-4 font-sans gap-6 overflow-x-hidden">
+        <div className="flex flex-col h-full w-full max-w-[600px] mx-auto bg-[#0b0e14]">
           
-          {/* 左側：真實比例球場 */}
-          <div className="flex-1 flex flex-col items-center justify-center bg-white rounded-3xl shadow-xl p-6 min-h-[700px] border border-neutral-200">
-            <div className="w-full flex justify-between px-6 mb-4 font-bold text-neutral-500 text-lg">
-              <span className={state.turn === 'blue' ? 'text-blue-600' : ''}>藍方 (上半場)</span>
-              <span className="bg-neutral-100 px-4 py-1 rounded-full text-neutral-700">第 {state.shotCount} 拍</span>
-              <span className={state.turn === 'red' ? 'text-red-600' : ''}>紅方 (下半場)</span>
+          {/* Header 頂部風格化標題 */}
+          <div className="flex flex-col items-center justify-center pt-5 pb-3 px-4 z-10 shrink-0">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></span>
+              <p className="text-slate-400 text-xs font-bold tracking-widest uppercase">大船 & 蕩蕩歡樂 ‧ VITALITY CUP</p>
             </div>
+            <h1 className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-indigo-400 neon-text text-center tracking-wide">
+              戰術輪轉模擬器
+            </h1>
+          </div>
 
-            <div className="relative w-full max-w-[400px] aspect-[1/2.2] bg-[#166534] shadow-[0_10px_25px_rgba(0,0,0,0.3)] rounded-sm p-[4%]">
-              <div className="relative w-full h-full border-[3px] border-white z-10 box-border">
-                <div className="absolute top-0 bottom-0 left-[7.5%] border-l-[2px] border-white/80" />
-                <div className="absolute top-0 bottom-0 right-[7.5%] border-r-[2px] border-white/80" />
-                
-                <div className="absolute top-[35.2%] left-0 right-0 border-t-[2px] border-white/90" />
-                <div className="absolute top-[64.8%] left-0 right-0 border-t-[2px] border-white/90" />
-                
-                <div className="absolute top-[5.7%] left-0 right-0 border-t-[2px] border-white/80" />
-                <div className="absolute bottom-[5.7%] left-0 right-0 border-t-[2px] border-white/80" />
-                
-                <div className="absolute top-0 h-[35.2%] left-[50%] border-l-[2px] border-white/90" />
-                <div className="absolute bottom-0 h-[35.2%] left-[50%] border-l-[2px] border-white/90" />
-                
-                <div className="absolute top-[50%] left-[-2%] right-[-2%] border-t-[6px] border-slate-300 shadow-[0_5px_15px_rgba(0,0,0,0.8)] z-30 transform -translate-y-1/2" />
-
-                {renderGrid()}
-                
-                <Player id="B1" pos={state.positions.B1} color="#2563eb" label="藍1" />
-                <Player id="B2" pos={state.positions.B2} color="#1e3a8a" label="藍2" />
-                <Player id="R1" pos={state.positions.R1} color="#dc2626" label="紅1" />
-                <Player id="R2" pos={state.positions.R2} color="#991b1b" label="紅2" />
-
-                <div
-                  className="absolute bg-white rounded-full border-2 border-yellow-500 transition-all duration-[600ms] ease-out z-40 pointer-events-none"
-                  style={{ 
-                    left: `${state.shuttle.x}%`, top: `${state.shuttle.y}%`, 
-                    width: '12px', height: '12px', 
-                    transform: 'translate(-50%, -50%)', 
-                    boxShadow: '0 4px 8px rgba(0,0,0,0.4)' 
-                  }}
-                />
-              </div>
+          {/* 戰況跑馬燈 / Logs */}
+          <div className="px-4 shrink-0 mb-3">
+            <div className="bg-[#131b29] border border-slate-700/50 rounded-xl p-2.5 h-[64px] overflow-y-auto custom-scrollbar shadow-inner relative">
+              <div className="absolute top-0 left-0 w-1 h-full bg-cyan-500 rounded-l-xl opacity-50"></div>
+              {state.logs.map((log, i) => (
+                <div key={i} className={`text-xs ${i === 0 ? 'text-cyan-300 font-bold mb-1' : 'text-slate-500 mb-0.5 opacity-80'}`}>
+                  {log}
+                </div>
+              ))}
             </div>
           </div>
 
-          {/* 右側：戰術操作面板 */}
-          <div className="w-full md:w-[460px] flex flex-col gap-4">
+          {/* 球場視覺區 (佔滿剩餘高度) */}
+          <div className="flex-1 flex justify-center items-center px-4 overflow-hidden relative">
+            <div className="w-full max-h-full aspect-[1/2.2] bg-[#0a121e] rounded-md relative shadow-[0_0_20px_rgba(0,0,0,0.5)] border-[2px] border-slate-800">
+              
+              {/* 深色科技風線條 */}
+              <div className="absolute top-0 bottom-0 left-[7.5%] border-l-[1.5px] border-cyan-500/30" />
+              <div className="absolute top-0 bottom-0 right-[7.5%] border-r-[1.5px] border-cyan-500/30" />
+              <div className="absolute top-[35.2%] left-0 right-0 border-t-[1.5px] border-cyan-500/30" />
+              <div className="absolute top-[64.8%] left-0 right-0 border-t-[1.5px] border-cyan-500/30" />
+              <div className="absolute top-[5.7%] left-0 right-0 border-t-[1.5px] border-cyan-500/30" />
+              <div className="absolute bottom-[5.7%] left-0 right-0 border-t-[1.5px] border-cyan-500/30" />
+              <div className="absolute top-0 h-[35.2%] left-[50%] border-l-[1.5px] border-cyan-500/30" />
+              <div className="absolute bottom-0 h-[35.2%] left-[50%] border-l-[1.5px] border-cyan-500/30" />
+              
+              {/* 發光網子 */}
+              <div className="absolute top-[50%] left-[-2%] right-[-2%] border-t-[3px] border-cyan-300/60 shadow-[0_0_10px_rgba(34,211,238,0.5)] z-30 transform -translate-y-1/2" />
+
+              {/* 上下半場標籤 */}
+              <div className="absolute top-2 left-3 text-[10px] font-bold text-sky-400/50">藍方 (接發)</div>
+              <div className="absolute bottom-2 right-3 text-[10px] font-bold text-rose-400/50">紅方 (發球)</div>
+
+              {renderGrid()}
+              
+              {/* 球員 (深色模式螢光效果) */}
+              <Player id="B1" pos={state.positions.B1} color="#0284c7" glowColor="#38bdf8" label="B1" />
+              <Player id="B2" pos={state.positions.B2} color="#0369a1" glowColor="#0ea5e9" label="B2" />
+              <Player id="R1" pos={state.positions.R1} color="#e11d48" glowColor="#fb7185" label="R1" />
+              <Player id="R2" pos={state.positions.R2} color="#be123c" glowColor="#f43f5e" label="R2" />
+
+              {/* 羽毛球 */}
+              <div
+                className="absolute bg-white rounded-full transition-all duration-[600ms] ease-out z-40 pointer-events-none"
+                style={{ 
+                  left: `${state.shuttle.x}%`, top: `${state.shuttle.y}%`, 
+                  width: '8px', height: '8px', 
+                  transform: 'translate(-50%, -50%)', 
+                  boxShadow: '0 0 10px #fff, 0 0 20px #22d3ee' 
+                }}
+              />
+            </div>
+          </div>
+
+          {/* 下方控制面板 (Sticky Bottom) */}
+          <div className="w-full bg-[#111827] border-t border-slate-800 rounded-t-3xl p-4 pb-6 mt-4 shrink-0 shadow-[0_-10px_20px_rgba(0,0,0,0.4)]">
             
-            <div className="bg-white p-6 rounded-3xl shadow-xl border border-neutral-200 flex-1 flex flex-col min-h-[380px]">
-              <h2 className="text-2xl font-black text-neutral-800 mb-4 tracking-tight">戰術指揮中心</h2>
-
-              <div className="flex gap-2 mb-5">
-                <button 
-                  onClick={handleUndo}
-                  disabled={history.length === 0}
-                  className="flex-1 py-2.5 bg-amber-50 hover:bg-amber-100 disabled:opacity-40 disabled:cursor-not-allowed text-amber-700 rounded-xl text-sm font-bold transition-colors border border-amber-200 shadow-sm"
-                >
-                  ↩ 上一步
-                </button>
-                <button 
-                  onClick={() => { setHistory([]); setState(getInitialState(state.scoreType)); }}
-                  className="flex-1 py-2.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-xl text-sm font-bold transition-colors border border-red-200 shadow-sm"
-                >
-                  ↻ 重新發球
-                </button>
-                <button 
-                  onClick={() => { setHistory([]); setState(getInitialState(state.scoreType === 'even' ? 'odd' : 'even')); }}
-                  className="flex-[1.2] py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl text-sm font-bold transition-colors border border-indigo-200 shadow-sm"
-                >
-                  改為 {state.scoreType === 'even' ? '單數' : '雙數'}
-                </button>
-              </div>
-
-              <div className="mb-4">
-                <span className={`inline-block px-4 py-1.5 rounded-full text-sm font-bold mb-2 shadow-sm ${state.turn === 'red' ? 'bg-red-500 text-white' : 'bg-blue-500 text-white'}`}>
-                  目前輪到：{state.turn === 'red' ? '紅方' : '藍方'} ({state.shotCount === 1 ? '發球' : '擊球'})
-                </span>
-                <p className="text-neutral-500 text-sm font-medium mt-1">
-                  {state.phase === 'select_shot' 
-                    ? '請選擇接下來要使用的球路戰術：' 
-                    : '請在球場上點擊黃色閃爍區域來決定落點。'}
-                </p>
-              </div>
-
-              {state.phase === 'select_shot' && (
-                <div className="grid grid-cols-2 gap-3 mb-2">
-                  {getAvailableShots().map(shotKey => {
-                    const shot = SHOT_TYPES[shotKey];
-                    return (
-                      <button
-                        key={shotKey}
-                        onClick={() => handleShotSelect(shotKey)}
-                        className="flex flex-col text-left p-3.5 bg-white border-2 border-neutral-200 hover:border-emerald-500 hover:bg-emerald-50 hover:shadow-md rounded-2xl transition-all group"
-                      >
-                        <span className="font-bold text-neutral-800 group-hover:text-emerald-700">{shot.label}</span>
-                        <span className="text-[11px] text-neutral-500 mt-1.5 leading-snug">{shot.desc}</span>
-                      </button>
-                    );
-                  })}
+            {/* 狀態列 */}
+            <div className="flex justify-between items-center mb-4 px-1">
+              <div className="flex items-center gap-2">
+                <span className="text-slate-400 text-xs">頁面進度</span>
+                <div className="w-24 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                  <div className="h-full bg-cyan-400 shadow-[0_0_5px_#22d3ee]" style={{ width: `${Math.min(state.shotCount * 10, 100)}%` }}></div>
                 </div>
-              )}
-
-              {state.phase === 'select_placement' && (
-                <div className="mt-auto flex flex-col gap-3">
-                  <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl shadow-inner">
-                    <p className="text-sm text-amber-800 font-bold flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
-                      正在選擇「{SHOT_TYPES[state.selectedShot].label}」落點
-                    </p>
-                    <p className="text-[12px] text-amber-700 mt-2 leading-relaxed">
-                      {state.shotCount === 1 
-                        ? `※ 已為您過濾：只能落在【對角線的雙打發球格】內。` 
-                        : `請點擊黃色網格。AI將自動演算補位。`}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => setState(prev => ({ ...prev, phase: 'select_shot', selectedShot: null }))}
-                    className="w-full py-3 bg-neutral-100 hover:bg-neutral-200 text-neutral-600 font-bold rounded-2xl transition-colors"
-                  >
-                    ← 返回重選球路
-                  </button>
-                </div>
-              )}
+              </div>
+              <div className={`px-3 py-1 rounded-full text-xs font-bold border ${state.turn === 'red' ? 'bg-rose-900/30 border-rose-500/50 text-rose-400' : 'bg-sky-900/30 border-sky-500/50 text-sky-400'}`}>
+                {state.turn === 'red' ? '紅方' : '藍方'} ({state.shotCount === 1 ? '發球' : '擊球'})
+              </div>
             </div>
 
-            <div className="bg-white p-5 rounded-3xl shadow-xl border border-neutral-200 h-[220px] flex flex-col">
-              <h3 className="text-sm font-black text-neutral-400 uppercase tracking-widest mb-3">實況跑位解說</h3>
-              <div className="flex-1 overflow-y-auto pr-2 space-y-2 custom-scrollbar">
-                {state.logs.map((log, i) => (
-                  <div key={i} className={`text-[13px] p-3 rounded-xl ${i === 0 ? 'bg-emerald-50 text-emerald-800 border border-emerald-100 font-bold shadow-sm' : 'text-neutral-500 bg-neutral-50'}`}>
-                    {log}
-                  </div>
-                ))}
+            {/* 控制按鈕區 */}
+            {state.phase === 'select_shot' && (
+              <div className="grid grid-cols-4 gap-2 mb-4">
+                {getAvailableShots().map(shotKey => {
+                  const shot = SHOT_TYPES[shotKey];
+                  return (
+                    <button
+                      key={shotKey}
+                      onClick={() => handleShotSelect(shotKey)}
+                      className="flex flex-col items-center justify-center p-2 bg-[#1a2235] border border-slate-700 rounded-xl hover:border-cyan-400 hover:bg-cyan-900/20 active:scale-95 transition-all group shadow-sm"
+                    >
+                      <span className="font-bold text-slate-200 group-hover:text-cyan-400 text-[13px]">{shot.label.split('/')[0]}</span>
+                    </button>
+                  );
+                })}
               </div>
+            )}
+
+            {state.phase === 'select_placement' && (
+              <div className="mb-4">
+                <div className="w-full py-3 px-4 bg-cyan-900/20 border border-cyan-500/50 rounded-xl flex items-center justify-center shadow-[0_0_15px_rgba(34,211,238,0.15)] relative overflow-hidden">
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-cyan-400/10 to-transparent animate-[shimmer_2s_infinite]"></div>
+                  <span className="text-cyan-300 font-bold text-sm tracking-wide neon-text relative z-10">
+                    🚀 點擊上方發光網格選擇落點
+                  </span>
+                </div>
+                <button
+                  onClick={() => setState(prev => ({ ...prev, phase: 'select_shot', selectedShot: null }))}
+                  className="w-full mt-2 py-2 text-slate-400 text-xs font-bold hover:text-white transition-colors"
+                >
+                  取消重選球路
+                </button>
+              </div>
+            )}
+
+            {/* 底部工具列 (上一步 / 目錄 / 單雙數) */}
+            <div className="flex gap-2">
+              <button 
+                onClick={handleUndo}
+                disabled={history.length === 0}
+                className="flex-1 py-3 bg-[#1a2235] border border-slate-700 disabled:opacity-50 disabled:active:scale-100 text-slate-300 rounded-xl text-sm font-bold active:scale-95 transition-all"
+              >
+                ◀ 上一步
+              </button>
+              <button 
+                onClick={() => { setHistory([]); setState(getInitialState(state.scoreType)); }}
+                className="flex-1 py-3 bg-[#1a2235] border border-slate-700 text-slate-300 rounded-xl text-sm font-bold active:scale-95 transition-all flex items-center justify-center gap-1"
+              >
+                📋 重置
+              </button>
+              <button 
+                onClick={() => { setHistory([]); setState(getInitialState(state.scoreType === 'even' ? 'odd' : 'even')); }}
+                className="flex-[1.5] py-3 bg-gradient-to-r from-cyan-500 to-blue-600 text-white rounded-xl text-sm font-bold shadow-[0_0_15px_rgba(34,211,238,0.4)] active:scale-95 transition-all"
+              >
+                {state.scoreType === 'even' ? '改單數' : '改雙數'} ▶
+              </button>
             </div>
 
           </div>
@@ -484,11 +456,11 @@
       );
     }
 
-    // 將 React 元件渲染到畫面上
     const root = ReactDOM.createRoot(document.getElementById('root'));
     root.render(<BadmintonProEngine />);
   </script>
 </body>
 </html>
+
 
 ```
