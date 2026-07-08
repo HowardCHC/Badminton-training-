@@ -1,36 +1,22 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>專業羽球雙打動態輪轉模擬器</title>
+  <title>羽球新手戰術教練模擬器</title>
   
-  <!-- 載入 Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- 載入 React & ReactDOM -->
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  
-  <!-- 載入 Babel -->
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
   <style>
     .custom-scrollbar::-webkit-scrollbar { width: 4px; }
     .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
     .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
-    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #475569; }
-    
-    body {
-      overscroll-behavior-y: none;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-      touch-action: manipulation;
-    }
-    
-    .neon-text {
-      text-shadow: 0 0 10px rgba(34, 211, 238, 0.5), 0 0 20px rgba(34, 211, 238, 0.3);
-    }
+    body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation; }
+    .neon-text { text-shadow: 0 0 10px rgba(34, 211, 238, 0.5), 0 0 20px rgba(34, 211, 238, 0.3); }
   </style>
 </head>
 <body class="bg-[#0b0e14] text-slate-200 h-[100dvh] overflow-hidden flex flex-col font-sans">
@@ -40,244 +26,197 @@
     const { useState, useEffect } = React;
 
     const SHOT_TYPES = {
-      short_serve: { label: '發小球', rows: [3, 4], desc: '剛過前發球線' },
-      flick_serve: { label: '偷後場', rows: [7, 8], desc: '至雙打後發球線' },
-      net: { label: '放小/對角', rows: [0, 1, 2], desc: '精準控制網前' },
-      drop: { label: '切球/劈吊', rows: [1, 2, 3, 4], desc: '後場下壓進攻' },
-      drive: { label: '平抽/腰帶', rows: [4, 5, 6], desc: '快節奏平飛' },
-      push: { label: '推球/彈壓', rows: [6, 7, 8, 9], desc: '推向後場空檔' },
-      smash: { label: '重殺/點殺', rows: [5, 6, 7, 8, 9], desc: '強勢下壓封網' },
-      lift: { label: '挑球', rows: [8, 9], desc: '網前起高球防守' },
-      clear: { label: '長球', rows: [8, 9], desc: '後場互拉高遠球' },
+      short_serve: { label: '發小球', rows: [3, 4] },
+      flick_serve: { label: '偷後場', rows: [7, 8] },
+      net: { label: '放小/擋網', rows: [0, 1, 2] },
+      drop: { label: '切球/劈吊', rows: [1, 2, 3, 4] },
+      drive: { label: '平抽相持', rows: [4, 5, 6] },
+      push: { label: '推球/彈壓', rows: [6, 7, 8, 9] },
+      smash: { label: '重殺/點殺', rows: [5, 6, 7, 8, 9] },
+      lift: { label: '挑高防守', rows: [8, 9] },
+      clear: { label: '後場長球', rows: [8, 9] },
     };
 
     const Player = ({ id, pos, color, label, glowColor }) => (
-      <div
-        className="absolute flex items-center justify-center rounded-full text-white text-[10px] font-bold transition-all duration-[700ms] ease-out z-20 border-[1.5px] border-white/80 pointer-events-none"
-        style={{
-          left: `${pos.x}%`, 
-          top: `${pos.y}%`, 
-          width: '24px', 
-          height: '24px', 
-          transform: 'translate(-50%, -50%)', 
-          backgroundColor: color,
-          boxShadow: `0 0 10px ${glowColor}`
-        }}
-      >
+      <div className="absolute flex items-center justify-center rounded-full text-white text-[10px] font-bold transition-all duration-[600ms] ease-out z-20 border-[1.5px] border-white/80 pointer-events-none"
+        style={{ left: `${pos.x}%`, top: `${pos.y}%`, width: '24px', height: '24px', transform: 'translate(-50%, -50%)', backgroundColor: color, boxShadow: `0 0 10px ${glowColor}` }}>
         {label}
       </div>
     );
 
-    function BadmintonProEngine() {
+    function BadmintonCoachEngine() {
       const [state, setState] = useState(null);
       const [history, setHistory] = useState([]);
 
-      const getInitialState = (scoreType = 'even') => {
-        const isEven = scoreType === 'even';
-        return {
-          shotCount: 1,
-          turn: 'red', 
-          phase: 'select_shot',
-          selectedShot: null,
-          prevShot: null,
-          scoreType,
-          shuttle: { x: isEven ? 60 : 40, y: 68 },
-          positions: {
-            R1: { x: isEven ? 60 : 40, y: 68 }, 
-            R2: { x: 50, y: 88 },               
-            B1: { x: isEven ? 40 : 60, y: 32 }, 
-            B2: { x: 50, y: 12 },               
-          },
-          logs: [`【重新開始】${isEven ? '雙數' : '單數'}分，紅方從${isEven ? '右' : '左'}側發球。`],
-          targetSide: 'blue'
-        };
-      };
+      const getInitialState = (scoreType = 'even') => ({
+        shotCount: 1, turn: 'red', phase: 'select_shot', selectedShot: null, prevShot: null, scoreType,
+        shuttle: { x: scoreType === 'even' ? 60 : 40, y: 68 },
+        positions: { R1: { x: scoreType === 'even' ? 60 : 40, y: 68 }, R2: { x: 50, y: 88 }, B1: { x: scoreType === 'even' ? 40 : 60, y: 32 }, B2: { x: 50, y: 12 } },
+        logs: [`【重新開始】${scoreType === 'even' ? '雙數' : '單數'}分，紅方發球。`],
+        coachTip: "【教練提示】發接發環節。雙方皆為『前後站位』。準備開局！",
+        targetSide: 'blue'
+      });
 
-      useEffect(() => {
-        setState(getInitialState('even'));
-      }, []);
-
+      useEffect(() => { setState(getInitialState('even')); }, []);
       if (!state) return null;
 
-      const getGridCoords = (col, row, targetSide) => {
-        const x = 5 + col * 15; 
-        let y = targetSide === 'blue' ? 47.5 - row * 5 : 52.5 + row * 5; 
-        return { x, y };
-      };
+      const getGridCoords = (col, row, targetSide) => ({ x: 5 + col * 15, y: targetSide === 'blue' ? 47.5 - row * 5 : 52.5 + row * 5 });
 
       const getAvailableShots = () => {
         if (state.shotCount === 1) return ['short_serve', 'flick_serve'];
-        
         const distanceToNet = Math.abs(state.shuttle.y - 50);
-        if (state.prevShot === 'smash') {
-          return distanceToNet <= 18 ? ['lift', 'drive', 'net'] : ['clear', 'drive', 'net'];
-        }
-
-        if (distanceToNet <= 18) return ['net', 'push', 'lift', 'drive'];
+        const isFrontCourt = distanceToNet <= 18; 
+        
+        if (state.prevShot === 'smash') return isFrontCourt ? ['lift', 'drive', 'net'] : ['clear', 'drive', 'net'];
+        if (isFrontCourt) return ['net', 'push', 'lift', 'drive']; 
         if (distanceToNet < 32) return ['drive', 'push', 'net', 'clear']; 
         return ['smash', 'drop', 'clear', 'drive']; 
       };
 
-      const handleShotSelect = (shotKey) => {
-        setState(prev => ({ ...prev, selectedShot: shotKey, phase: 'select_placement' }));
-      };
-
-      const handleUndo = () => {
-        if (history.length > 0) {
-          const previousState = history[history.length - 1];
-          setState(previousState);
-          setHistory(prev => prev.slice(0, -1));
-        }
-      };
+      const handleUndo = () => { if (history.length > 0) { setState(history[history.length - 1]); setHistory(prev => prev.slice(0, -1)); } };
 
       const calculateAIMovements = (shotKey, targetCoord, currentPos, turn, shotCount, prevShot) => {
-        const newPos = {
-          R1: { ...currentPos.R1 }, R2: { ...currentPos.R2 },
-          B1: { ...currentPos.B1 }, B2: { ...currentPos.B2 },
-        };
+        const newPos = { R1: { ...currentPos.R1 }, R2: { ...currentPos.R2 }, B1: { ...currentPos.B1 }, B2: { ...currentPos.B2 } };
         const hittingTeam = turn === 'red' ? ['R1', 'R2'] : ['B1', 'B2'];
         const receivingTeam = turn === 'red' ? ['B1', 'B2'] : ['R1', 'R2'];
-        const hitDefendY = turn === 'red' ? 75 : 25;  
-        const hitNetY    = turn === 'red' ? 62 : 38;  
-        const recDefendY = turn === 'red' ? 25 : 75;  
-        const recNetY    = turn === 'red' ? 38 : 62;  
-
-        // ===== ★ 核心輪轉職責判定優化 ★ =====
+        
         const isRed = turn === 'red';
         const yDir = isRed ? 1 : -1;
         const sslY = isRed ? 65 : 35; 
+        
+        const hitDefendY = isRed ? 75 : 25;  
+        const hitNetY    = isRed ? 62 : 38;  
+        const hitDriveY  = isRed ? 72.5 : 27.5;
+        const recDriveY  = isRed ? 27.5 : 72.5;
 
-        // 判定打擊方的「前排」與「後排」
-        let frontHitter = hittingTeam[0];
-        let backHitter = hittingTeam[1];
-        if (isRed) {
-            if (currentPos[hittingTeam[1]].y < currentPos[hittingTeam[0]].y) {
-                frontHitter = hittingTeam[1]; backHitter = hittingTeam[0];
-            }
-        } else {
-            if (currentPos[hittingTeam[1]].y > currentPos[hittingTeam[0]].y) {
-                frontHitter = hittingTeam[1]; backHitter = hittingTeam[0];
-            }
-        }
-        // 判斷是否處於左右防守平行狀態
-        const isSideBySide = Math.abs(currentPos[hittingTeam[0]].y - currentPos[hittingTeam[1]].y) < 15;
-
-        let hitter, hPartner, receiver, rPartner;
-
-        // 第 1 拍強制對位
-        if (shotCount === 1) {
-          hitter = hittingTeam.find(p => p.includes('1'));
-          hPartner = hittingTeam.find(p => p !== hitter);
-          receiver = receivingTeam.find(p => p.includes('1'));
-          rPartner = receivingTeam.find(p => p !== receiver);
-        } else {
-          // 第 2 拍後，找離球最近的當 hitter
-          let hDist = 999;
-          hitter = hittingTeam[0];
-          hittingTeam.forEach(p => {
-            const d = Math.abs(currentPos[p].x - state.shuttle.x) + Math.abs(currentPos[p].y - state.shuttle.y);
-            if (d < hDist) { hDist = d; hitter = p; }
-          });
-          hPartner = hittingTeam.find(p => p !== hitter);
-
-          const isCrossDrive = shotKey === 'drive' && Math.abs(currentPos[hitter].x - targetCoord.x) > 30;
-          if (isCrossDrive && prevShot === 'smash') {
-            if (turn === 'red') receiver = currentPos[receivingTeam[0]].y < currentPos[receivingTeam[1]].y ? receivingTeam[0] : receivingTeam[1];
-            else receiver = currentPos[receivingTeam[0]].y > currentPos[receivingTeam[1]].y ? receivingTeam[0] : receivingTeam[1];
-          } else {
-            let rDist = 999;
-            receiver = receivingTeam[0];
-            receivingTeam.forEach(p => {
-              const d = Math.abs(currentPos[p].x - targetCoord.x) + Math.abs(currentPos[p].y - targetCoord.y);
-              if (d < rDist) { rDist = d; receiver = p; }
-            });
-          }
-          rPartner = receivingTeam.find(p => p !== receiver);
-        }
-
-        // 定義這回合誰該負責上網(attackFront)與後退(attackBack)
+        // 判斷陣型：誰前誰後
         let attackFront, attackBack;
-        if (isSideBySide) {
-            if (['net', 'push'].includes(shotKey)) {
-                attackFront = hitter; attackBack = hPartner;
-            } else {
-                attackBack = hitter; attackFront = hPartner;
-            }
+        const hitIsSideBySide = Math.abs(currentPos[hittingTeam[0]].y - currentPos[hittingTeam[1]].y) < 10;
+        if (isRed) {
+            attackFront = currentPos[hittingTeam[0]].y < currentPos[hittingTeam[1]].y ? hittingTeam[0] : hittingTeam[1];
         } else {
-            // 已在前後站位時，各司其職 (前顧前，後顧後)
-            attackFront = frontHitter;
-            attackBack = backHitter;
+            attackFront = currentPos[hittingTeam[0]].y > currentPos[hittingTeam[1]].y ? hittingTeam[0] : hittingTeam[1];
         }
+        attackBack = attackFront === hittingTeam[0] ? hittingTeam[1] : hittingTeam[0];
 
-        newPos[receiver] = { x: targetCoord.x, y: targetCoord.y };
+        let recFront, recBack;
+        const recIsSideBySide = Math.abs(currentPos[receivingTeam[0]].y - currentPos[receivingTeam[1]].y) < 10;
+        if (isRed) { 
+            recFront = currentPos[receivingTeam[0]].y > currentPos[receivingTeam[1]].y ? receivingTeam[0] : receivingTeam[1];
+        } else {
+            recFront = currentPos[receivingTeam[0]].y < currentPos[receivingTeam[1]].y ? receivingTeam[0] : receivingTeam[1];
+        }
+        recBack = recFront === receivingTeam[0] ? receivingTeam[1] : receivingTeam[0];
+
+        let hitter, hPartner, receiver, rPartner, coachMessage = "";
 
         if (shotCount === 1) {
-          if (shotKey === 'short_serve') {
-            newPos[hitter] = { ...currentPos[hitter] };
-            newPos[hPartner] = { ...currentPos[hPartner] };
-            newPos[rPartner] = { ...currentPos[rPartner] };
-          } else if (shotKey === 'flick_serve') {
-            const isRightSideOfScreen = currentPos[hitter].x > 50;
-            newPos[hitter] = { x: isRightSideOfScreen ? 75 : 25, y: hitDefendY }; 
-            newPos[hPartner] = { x: isRightSideOfScreen ? 25 : 75, y: hitDefendY };
-            newPos[rPartner] = { x: 50, y: recNetY };
+            hitter = hittingTeam.find(p => p.includes('1'));
+            receiver = receivingTeam.find(p => p.includes('1'));
+        } else {
+            let hDist = 999; hitter = hittingTeam[0];
+            hittingTeam.forEach(p => {
+                const d = Math.abs(currentPos[p].x - state.shuttle.x) + Math.abs(currentPos[p].y - state.shuttle.y);
+                if (d < hDist) { hDist = d; hitter = p; }
+            });
+
+            if (recIsSideBySide) {
+                receiver = Math.abs(currentPos[receivingTeam[0]].x - targetCoord.x) < Math.abs(currentPos[receivingTeam[1]].x - targetCoord.x) ? receivingTeam[0] : receivingTeam[1];
+            } else {
+                if (['lift', 'clear'].includes(shotKey)) { receiver = recBack; } 
+                else if (['net', 'drop'].includes(shotKey)) { receiver = recFront; } 
+                else {
+                    let rDist0 = Math.abs(currentPos[receivingTeam[0]].x - targetCoord.x) + Math.abs(currentPos[receivingTeam[0]].y - targetCoord.y);
+                    let rDist1 = Math.abs(currentPos[receivingTeam[1]].x - targetCoord.x) + Math.abs(currentPos[receivingTeam[1]].y - targetCoord.y);
+                    receiver = rDist0 < rDist1 ? receivingTeam[0] : receivingTeam[1];
+                }
+            }
+        }
+        hPartner = hittingTeam.find(p => p !== hitter);
+        rPartner = receivingTeam.find(p => p !== receiver);
+
+        newPos[receiver] = { x: targetCoord.x, y: targetCoord.y }; 
+
+        if (shotCount === 1) {
+          if (shotKey === 'short_serve') coachMessage = "【教練提示】發小球觀察期，前場準備抓推擋，後場不動。";
+          else if (shotKey === 'flick_serve') {
+            newPos[hitter] = { x: currentPos[hitter].x > 50 ? 75 : 25, y: hitDefendY }; 
+            newPos[hPartner] = { x: currentPos[hitter].x > 50 ? 25 : 75, y: hitDefendY };
+            newPos[rPartner] = { x: 50, y: isRed ? 38 : 62 };
+            coachMessage = "【教練提示】偷後場！發球方平移退為防守。";
           }
         } else {
-          // 小球：永遠由 attackFront 去接應，attackBack 回中線防禦
+          if (hitIsSideBySide && ['net', 'push'].includes(shotKey)) { attackFront = hitter; attackBack = hPartner; }
+          else if (hitIsSideBySide && ['smash', 'drop', 'clear'].includes(shotKey)) { attackBack = hitter; attackFront = hPartner; }
+
           if (['net'].includes(shotKey)) {
-            newPos[attackFront] = { x: targetCoord.x, y: hitNetY };
-            newPos[attackBack] = { x: 50, y: hitDefendY }; 
-            newPos[rPartner] = { x: 50, y: recDefendY }; 
+            if (hitIsSideBySide) {
+                newPos[hitter] = { x: targetCoord.x, y: hitNetY };
+                newPos[hPartner] = { x: 50, y: isRed ? 82 : 18 }; 
+                coachMessage = "【教練提示】教科書防守！擋網者最先反應主動跟進封網，隊友見狀立刻後退準備進攻！";
+            } else {
+                newPos[attackFront] = { x: targetCoord.x, y: hitNetY };
+                newPos[attackBack] = { x: 50, y: hitDefendY }; 
+                coachMessage = "【教練提示】放小球！前場球員包辦網前封網，後場隊友回中線保護。";
+            }
+            newPos[rPartner] = { x: 50, y: isRed ? 25 : 75 }; 
           }
           else if (['lift', 'clear'].includes(shotKey)) {
-            const isRightSide = targetCoord.x > 60; 
-            const isLeftSide = targetCoord.x < 40;  
-            const leftPlayer = currentPos[hittingTeam[0]].x < currentPos[hittingTeam[1]].x ? hittingTeam[0] : hittingTeam[1];
-            const rightPlayer = leftPlayer === hittingTeam[0] ? hittingTeam[1] : hittingTeam[0];
-
-            if (isRightSide) { newPos[rightPlayer] = { x: 80, y: hitDefendY }; newPos[leftPlayer] = { x: 35, y: hitDefendY }; }
-            else if (isLeftSide) { newPos[leftPlayer] = { x: 20, y: hitDefendY }; newPos[rightPlayer] = { x: 65, y: hitDefendY }; }
-            else { newPos[leftPlayer] = { x: 25, y: hitDefendY }; newPos[rightPlayer] = { x: 75, y: hitDefendY }; }
+            // ★【嚴重 Bug 修正】挑球與長球時，不交叉換位！誰在左邊退左邊，誰在右邊退右邊！
+            const leftP = currentPos[hittingTeam[0]].x < currentPos[hittingTeam[1]].x ? hittingTeam[0] : hittingTeam[1];
+            const rightP = leftP === hittingTeam[0] ? hittingTeam[1] : hittingTeam[0];
             
-            let partnerX = 50;
-            if (targetCoord.x > 60) partnerX = 65; else if (targetCoord.x < 40) partnerX = 35;
-            newPos[rPartner] = { x: partnerX, y: sslY + (7.5 * yDir) };
+            const lateralShift = (targetCoord.x - 50) * 0.3; 
+            newPos[leftP] = { x: 25 + lateralShift, y: hitDefendY }; 
+            newPos[rightP] = { x: 75 + lateralShift, y: hitDefendY };
+            
+            let partnerX = targetCoord.x > 60 ? 65 : (targetCoord.x < 40 ? 35 : 50);
+            newPos[rPartner] = { x: partnerX, y: isRed ? 32 : 68 }; 
+            
+            coachMessage = "【教練提示】挑/長球交出進攻權！擊球方『直線後退』就近防守，絕不交叉換位！對手前排準備封網。";
           } 
           else if (['smash', 'drop'].includes(shotKey)) {
-            const isDeep = isRed ? currentPos[hitter].y > 80 : currentPos[hitter].y < 20;
-            const isWide = currentPos[hitter].x < 25 || currentPos[hitter].x > 75;
-            
             if (shotKey === 'smash') {
-              let hX = currentPos[attackBack].x;
-              hX = hX > 50 ? Math.max(50, hX - 7.5) : Math.min(50, hX + 7.5);
+              let hX = currentPos[attackBack].x; hX = hX > 50 ? Math.max(50, hX - 7.5) : Math.min(50, hX + 7.5);
               newPos[attackBack] = { x: hX, y: isRed ? 88 : 12 }; 
-              let partnerX = targetCoord.x > 50 ? 70 : 30; 
-              let stepsBehind = (isDeep && isWide) ? 2 : 1; 
-              newPos[attackFront] = { x: partnerX, y: sslY + (stepsBehind * 7.5 * yDir) };
+              let partnerX = targetCoord.x > 50 ? 65 : 35; 
+              newPos[attackFront] = { x: partnerX, y: isRed ? 68 : 32 }; 
+              coachMessage = "【教練提示】後場重殺！前排隊友精準鎖定在『發球線後一步』的黃金封網位。對手防守陣型受迫平移！";
             } else {
               let partnerX = targetCoord.x > 50 ? 60 : 40; 
-              newPos[attackFront] = { x: partnerX, y: sslY - (7.5 * yDir) };
+              newPos[attackFront] = { x: partnerX, y: isRed ? 62 : 38 }; 
               newPos[attackBack] = { x: 50, y: isRed ? 75 : 25 }; 
+              coachMessage = "【教練提示】後場切球！球速慢，前排直接上前壓迫網口防勾對角。防守方同步平移。";
             }
             
-            const leftPlayer = currentPos[receiver].x < currentPos[rPartner].x ? receiver : rPartner;
-            if(leftPlayer === rPartner) newPos[rPartner] = { x: 25, y: recDefendY };
-            else newPos[rPartner] = { x: 75, y: recDefendY };
+            const leftP = currentPos[receiver].x < currentPos[rPartner].x ? receiver : rPartner;
+            const rightP = leftP === receiver ? rPartner : receiver;
+            const oppHitterX = currentPos[hitter].x; 
+            
+            const lateralShift = (oppHitterX - 50) * 0.3;
+            const leftIsStraight = Math.abs(currentPos[leftP].x - oppHitterX) < Math.abs(currentPos[rightP].x - oppHitterX);
+            
+            newPos[leftP] = { x: 25 + lateralShift, y: leftIsStraight ? (isRed ? 20 : 80) : (isRed ? 28 : 72) };
+            newPos[rightP] = { x: 75 + lateralShift, y: !leftIsStraight ? (isRed ? 20 : 80) : (isRed ? 28 : 72) };
           }
           else if (['drive', 'push'].includes(shotKey)) {
-            newPos[hPartner] = { x: currentPos[hitter].x > 50 ? 25 : 75, y: hitDefendY };
-            newPos[rPartner] = { x: targetCoord.x > 50 ? 25 : 75, y: recDefendY };
+            const leftHitter = currentPos[hittingTeam[0]].x < currentPos[hittingTeam[1]].x ? hittingTeam[0] : hittingTeam[1];
+            const rightHitter = leftHitter === hittingTeam[0] ? hittingTeam[1] : hittingTeam[0];
+            newPos[leftHitter] = { x: 25, y: hitDriveY };
+            newPos[rightHitter] = { x: 75, y: hitDriveY };
+
+            const partnerX = targetCoord.x > 50 ? 25 : 75;
+            newPos[rPartner] = { x: partnerX, y: recDriveY };
+            coachMessage = "【教練提示】推/平抽相持！雙方形成平行陣型，站位在『發球線後一步』的中場，爭取反應時間！";
           }
         }
 
-        Object.keys(newPos).forEach(p1 => {
-          Object.keys(newPos).forEach(p2 => {
-            if (p1 !== p2 && Math.abs(newPos[p1].x - newPos[p2].x) < 5 && Math.abs(newPos[p1].y - newPos[p2].y) < 5) {
-              newPos[p2].x += (Math.random() > 0.5 ? 8 : -8);
-            }
-          });
-        });
-        return newPos;
+        // 場地邊界極限鎖定
+        ['R1', 'R2'].forEach(p => newPos[p].y = Math.max(52, Math.min(98, newPos[p].y)));
+        ['B1', 'B2'].forEach(p => newPos[p].y = Math.max(2, Math.min(48, newPos[p].y)));
+        ['R1', 'R2', 'B1', 'B2'].forEach(p => newPos[p].x = Math.max(10, Math.min(90, newPos[p].x)));
+        
+        return { newPos, coachMessage };
       };
 
       const handleCellClick = (col, row) => {
@@ -285,23 +224,17 @@
         const shotInfo = SHOT_TYPES[state.selectedShot];
         setHistory(prev => [...prev, state]);
         
-        const newPositions = calculateAIMovements(state.selectedShot, targetCoord, state.positions, state.turn, state.shotCount, state.prevShot);
+        const { newPos, coachMessage } = calculateAIMovements(state.selectedShot, targetCoord, state.positions, state.turn, state.shotCount, state.prevShot);
         const teamName = state.turn === 'red' ? '紅方' : '藍方';
         let xDesc = col < 2 ? '左路' : col > 4 ? '右路' : '中路';
         let yDesc = row < 3 ? '網前' : row < 7 ? '中場' : '後場';
         const logMsg = `【拍 ${state.shotCount}】${teamName}以「${shotInfo.label}」打向${xDesc}${yDesc}`;
 
         setState(prev => ({
-          ...prev,
-          shuttle: targetCoord,
-          positions: newPositions,
-          turn: prev.turn === 'red' ? 'blue' : 'red',
-          targetSide: prev.targetSide === 'blue' ? 'red' : 'blue',
-          shotCount: prev.shotCount + 1,
-          phase: 'select_shot',
-          prevShot: prev.selectedShot, 
-          selectedShot: null,
-          logs: [logMsg, ...prev.logs].slice(0, 5)
+          ...prev, shuttle: targetCoord, positions: newPos, turn: prev.turn === 'red' ? 'blue' : 'red',
+          targetSide: prev.targetSide === 'blue' ? 'red' : 'blue', shotCount: prev.shotCount + 1,
+          phase: 'select_shot', prevShot: prev.selectedShot, selectedShot: null,
+          logs: [logMsg, ...prev.logs].slice(0, 3), coachTip: coachMessage
         }));
       };
 
@@ -321,18 +254,9 @@
               if (col === 3) isValid = false;
             }
             const coords = getGridCoords(col, row, state.targetSide);
-            
             cells.push(
-              <div
-                key={`${col}-${row}`}
-                onClick={() => isValid && handleCellClick(col, row)}
-                className={`absolute z-50 flex items-center justify-center
-                  ${isValid ? 'cursor-pointer group' : 'cursor-not-allowed pointer-events-none'}`}
-                style={{ left: `${coords.x}%`, top: `${coords.y}%`, width: '15%', height: '5%', transform: 'translate(-50%, -50%)' }}
-              >
-                {isValid && (
-                  <div className="w-[90%] h-[90%] rounded-[2px] border-[1.5px] border-cyan-400/80 bg-cyan-400/20 active:bg-cyan-400/60 shadow-[0_0_12px_rgba(34,211,238,0.5)] animate-pulse" />
-                )}
+              <div key={`${col}-${row}`} onClick={() => isValid && handleCellClick(col, row)} className={`absolute z-50 flex items-center justify-center ${isValid ? 'cursor-pointer group' : 'pointer-events-none'}`} style={{ left: `${coords.x}%`, top: `${coords.y}%`, width: '15%', height: '5%', transform: 'translate(-50%, -50%)' }}>
+                {isValid && <div className="w-[90%] h-[90%] rounded-[2px] border-[1.5px] border-cyan-400/80 bg-cyan-400/20 active:bg-cyan-400/60 shadow-[0_0_12px_rgba(34,211,238,0.5)] animate-pulse" />}
               </div>
             );
           }
@@ -341,33 +265,15 @@
       };
 
       return (
-        <div className="flex flex-col h-full w-full max-w-[600px] mx-auto bg-[#0b0e14]">
-          
-          {/* Header：已拿掉文字，保留乾淨的標題 */}
-          <div className="flex flex-col items-center justify-center pt-3 pb-2 px-4 z-10 shrink-0">
-            <h1 className="text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-indigo-400 neon-text tracking-wide mt-2">
-              戰術輪轉模擬器
+        <div className="flex flex-col h-full w-full max-w-[500px] mx-auto bg-[#0b0e14]">
+          <div className="flex flex-col items-center justify-center pt-3 pb-1 z-10 shrink-0">
+            <h1 className="text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-indigo-400 neon-text tracking-widest mt-1">
+              羽球戰術教室
             </h1>
           </div>
 
-          {/* 戰況跑馬燈 */}
-          <div className="px-3 shrink-0 mb-2">
-            <div className="bg-[#131b29] border border-slate-700/50 rounded-lg p-2 h-[50px] overflow-y-auto custom-scrollbar shadow-inner relative">
-              <div className="absolute top-0 left-0 w-1 h-full bg-cyan-500 rounded-l-lg opacity-50"></div>
-              {state.logs.map((log, i) => (
-                <div key={i} className={`text-[11px] ${i === 0 ? 'text-cyan-300 font-bold mb-0.5' : 'text-slate-500 opacity-80'}`}>
-                  {log}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* 球場視覺區 */}
-          <div className="flex-1 w-full flex justify-center items-center min-h-0 overflow-hidden px-2 relative">
-            <div 
-              className="bg-[#0a121e] rounded-md relative shadow-[0_0_20px_rgba(0,0,0,0.5)] border-[2px] border-slate-800 shrink-0"
-              style={{ height: '100%', maxWidth: '100%', aspectRatio: '1 / 2.2' }}
-            >
+          <div className="flex-1 w-full flex justify-center items-center min-h-0 overflow-hidden px-3 relative mt-2">
+            <div className="bg-[#0a121e] rounded-md relative shadow-[0_0_20px_rgba(0,0,0,0.5)] border-[2px] border-slate-800 shrink-0" style={{ height: '100%', maxWidth: '100%', aspectRatio: '1 / 2.2' }}>
               <div className="absolute top-0 bottom-0 left-[7.5%] border-l-[1.5px] border-cyan-500/30" />
               <div className="absolute top-0 bottom-0 right-[7.5%] border-r-[1.5px] border-cyan-500/30" />
               <div className="absolute top-[35.2%] left-0 right-0 border-t-[1.5px] border-cyan-500/30" />
@@ -376,9 +282,7 @@
               <div className="absolute bottom-[5.7%] left-0 right-0 border-t-[1.5px] border-cyan-500/30" />
               <div className="absolute top-0 h-[35.2%] left-[50%] border-l-[1.5px] border-cyan-500/30" />
               <div className="absolute bottom-0 h-[35.2%] left-[50%] border-l-[1.5px] border-cyan-500/30" />
-              
               <div className="absolute top-[50%] left-[-2%] right-[-2%] border-t-[3px] border-cyan-300/60 shadow-[0_0_10px_rgba(34,211,238,0.5)] z-30 transform -translate-y-1/2" />
-
               <div className="absolute top-1 left-2 text-[9px] font-bold text-sky-400/50">藍方 (接發)</div>
               <div className="absolute bottom-1 right-2 text-[9px] font-bold text-rose-400/50">紅方 (發球)</div>
 
@@ -389,25 +293,20 @@
               <Player id="R1" pos={state.positions.R1} color="#e11d48" glowColor="#fb7185" label="R1" />
               <Player id="R2" pos={state.positions.R2} color="#be123c" glowColor="#f43f5e" label="R2" />
 
-              <div
-                className="absolute bg-white rounded-full transition-all duration-[600ms] ease-out z-40 pointer-events-none"
-                style={{ 
-                  left: `${state.shuttle.x}%`, top: `${state.shuttle.y}%`, 
-                  width: '8px', height: '8px', 
-                  transform: 'translate(-50%, -50%)', 
-                  boxShadow: '0 0 10px #fff, 0 0 20px #22d3ee' 
-                }}
-              />
+              <div className="absolute bg-white rounded-full transition-all duration-[500ms] ease-out z-40 pointer-events-none" style={{ left: `${state.shuttle.x}%`, top: `${state.shuttle.y}%`, width: '8px', height: '8px', transform: 'translate(-50%, -50%)', boxShadow: '0 0 10px #fff, 0 0 20px #22d3ee' }} />
             </div>
           </div>
 
-          {/* 下方控制面板 */}
-          <div className="w-full bg-[#111827] border-t border-slate-800 rounded-t-3xl p-3 pb-5 mt-2 shrink-0 shadow-[0_-10px_20px_rgba(0,0,0,0.4)]">
+          <div className="w-full bg-[#111827] border-t border-slate-800 rounded-t-3xl p-4 pb-6 mt-3 shrink-0 shadow-[0_-10px_20px_rgba(0,0,0,0.4)]">
             
-            <div className="flex justify-between items-center mb-3 px-1">
+            <div className="mb-3 p-3 bg-indigo-900/40 border border-indigo-500/50 rounded-lg h-[64px] flex items-center">
+                <p className="text-[12px] text-indigo-200 font-medium leading-relaxed">{state.coachTip}</p>
+            </div>
+
+            <div className="flex justify-between items-center mb-3">
               <div className="flex items-center gap-2">
-                <span className="text-slate-400 text-[11px]">拍數進度</span>
-                <div className="w-20 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <span className="text-slate-400 text-[11px] font-bold">拍數進度</span>
+                <div className="w-16 h-1.5 bg-slate-800 rounded-full overflow-hidden">
                   <div className="h-full bg-cyan-400 shadow-[0_0_5px_#22d3ee]" style={{ width: `${Math.min(state.shotCount * 10, 100)}%` }}></div>
                 </div>
               </div>
@@ -421,11 +320,7 @@
                 {getAvailableShots().map(shotKey => {
                   const shot = SHOT_TYPES[shotKey];
                   return (
-                    <button
-                      key={shotKey}
-                      onClick={() => handleShotSelect(shotKey)}
-                      className="flex flex-col items-center justify-center py-2 bg-[#1a2235] border border-slate-700 rounded-xl active:border-cyan-400 active:bg-cyan-900/40 active:scale-[0.97] transition-all shadow-sm"
-                    >
+                    <button key={shotKey} onClick={() => setState(prev => ({ ...prev, selectedShot: shotKey, phase: 'select_placement' }))} className="flex flex-col items-center justify-center py-2 bg-[#1a2235] border border-slate-700 rounded-xl active:border-cyan-400 active:bg-cyan-900/40 active:scale-[0.97] transition-all shadow-sm">
                       <span className="font-bold text-slate-200 text-xs">{shot.label.split('/')[0]}</span>
                     </button>
                   );
@@ -435,39 +330,23 @@
 
             {state.phase === 'select_placement' && (
               <div className="mb-3">
-                <div className="w-full py-2.5 bg-cyan-900/20 border border-cyan-500/50 rounded-xl flex items-center justify-center shadow-[0_0_15px_rgba(34,211,238,0.15)] relative overflow-hidden">
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-cyan-400/10 to-transparent animate-[shimmer_2s_infinite]"></div>
-                  <span className="text-cyan-300 font-bold text-xs tracking-wide neon-text relative z-10">
-                    🚀 點擊上方發光網格選擇落點
-                  </span>
+                <div className="w-full py-2 bg-cyan-900/20 border border-cyan-500/50 rounded-xl flex items-center justify-center shadow-[0_0_15px_rgba(34,211,238,0.15)]">
+                  <span className="text-cyan-300 font-bold text-xs tracking-wide neon-text">🚀 點擊上方發光網格選擇落點</span>
                 </div>
-                <button
-                  onClick={() => setState(prev => ({ ...prev, phase: 'select_shot', selectedShot: null }))}
-                  className="w-full mt-1.5 py-1.5 text-slate-400 text-xs font-bold active:text-white transition-colors"
-                >
+                <button onClick={() => setState(prev => ({ ...prev, phase: 'select_shot', selectedShot: null }))} className="w-full mt-1.5 py-1 text-slate-400 text-[11px] font-bold active:text-white transition-colors">
                   取消重選球路
                 </button>
               </div>
             )}
 
             <div className="flex gap-2">
-              <button 
-                onClick={handleUndo}
-                disabled={history.length === 0}
-                className="flex-1 py-2.5 bg-[#1a2235] border border-slate-700 disabled:opacity-50 text-slate-300 rounded-xl text-xs font-bold active:scale-[0.97] transition-all"
-              >
+              <button onClick={handleUndo} disabled={history.length === 0} className="flex-1 py-2.5 bg-[#1a2235] border border-slate-700 disabled:opacity-50 text-slate-300 rounded-xl text-[11px] font-bold active:scale-[0.97] transition-all">
                 ◀ 上一步
               </button>
-              <button 
-                onClick={() => { setHistory([]); setState(getInitialState(state.scoreType)); }}
-                className="flex-1 py-2.5 bg-[#1a2235] border border-slate-700 text-slate-300 rounded-xl text-xs font-bold active:scale-[0.97] transition-all"
-              >
+              <button onClick={() => { setHistory([]); setState(getInitialState(state.scoreType)); }} className="flex-1 py-2.5 bg-[#1a2235] border border-slate-700 text-slate-300 rounded-xl text-[11px] font-bold active:scale-[0.97] transition-all">
                 📋 重置
               </button>
-              <button 
-                onClick={() => { setHistory([]); setState(getInitialState(state.scoreType === 'even' ? 'odd' : 'even')); }}
-                className="flex-[1.5] py-2.5 bg-gradient-to-r from-cyan-500 to-blue-600 text-white rounded-xl text-xs font-bold shadow-[0_0_15px_rgba(34,211,238,0.4)] active:scale-[0.97] transition-all"
-              >
+              <button onClick={() => { setHistory([]); setState(getInitialState(state.scoreType === 'even' ? 'odd' : 'even')); }} className="flex-[1.5] py-2.5 bg-gradient-to-r from-cyan-500 to-blue-600 text-white rounded-xl text-[11px] font-bold shadow-[0_0_15px_rgba(34,211,238,0.4)] active:scale-[0.97] transition-all">
                 {state.scoreType === 'even' ? '改單數' : '改雙數'} ▶
               </button>
             </div>
@@ -477,8 +356,7 @@
       );
     }
 
-    const root = ReactDOM.createRoot(document.getElementById('root'));
-    root.render(<BadmintonProEngine />);
+    ReactDOM.createRoot(document.getElementById('root')).render(<BadmintonCoachEngine />);
   </script>
 </body>
 </html>
